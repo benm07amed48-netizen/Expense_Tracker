@@ -33,7 +33,4 @@ class expense :
         if not div:
             self.__category=div
         
-    @classmethod
-    def objecting (cls,*keys):
-        return cls(keys)
 
