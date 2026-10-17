@@ -1,5 +1,5 @@
 from datetime import date
-
+from services.tools import budget
 
 
 
@@ -25,12 +25,13 @@ class expense :
     def listing (self):
         return [self.__description,self.__amount,self.__category,self.__date]
 
+    @budget
     def update(self ,dsc:str ,num:int ,div:str):
-        if not dsc:
+        if dsc:
             self.__description=dsc
-        if not num:
+        if num:
             self.__amount=num
-        if not div:
+        if div:
             self.__category=div
         
 
