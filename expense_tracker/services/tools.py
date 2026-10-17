@@ -1,7 +1,6 @@
-import os
-import sys
+import os , sys , csv , random , datetime
 from pathlib import Path
-import csv
+from functools import wraps
 
 #############################
 balance = [999999,0,False]
@@ -23,7 +22,13 @@ saving_path.parent.mkdir(parents=True, exist_ok=True)
 header = ["ID","Amount","Description","Date","Category"]
 #############################
 
+def budget (func:function):
 
+    @wraps(func)
+    def wrapper(id:str,*values):
+        pass
+        return func(values)
+    return wrapper
 
 def csv_load ():
     global all_expenses,needs_expenses,wants_expenses,investing_expenses
@@ -52,9 +57,41 @@ def csv_save (crdt:int,*ddata:list):
         l.writerows(ddata)
         l.writerow (balance)
         
+@budget
+def ex_add ():
+    pass
 
+@budget
+def ex_del ():
+    pass
 
+def ex_upd ():
+    pass
 
+def ex_get ():
+    pass
+
+def per_ex ():
+    pass
+
+@budget    
+def sumarry():
+    pass
+
+def export ():
+    pass
+
+@budget
+def ex_all ():
+    pass
+
+def ex_id_check ():
+    pass 
 
 def ider():
-    pass
+    ID= random.choice("krhituynodsblmvqcwajxgefpz")
+    ID+= random.choice("krhituynodsblmvqcwajxgefpz")
+    ID+= datetime.datetime.strftime(datetime.datetime.now(),format="%S")
+    ID+= random.choice("krhituynodsblmvqcwajxgefpz")
+    ID=ID[:random.randint(2,8)]+datetime.date.strftime(datetime.date.today(),"%d%m")+ID[random.randint(2,8):]
+    return ID
