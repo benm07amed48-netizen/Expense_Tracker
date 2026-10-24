@@ -2,10 +2,11 @@ import os , sys , csv , random , datetime
 from pathlib import Path
 from functools import wraps
 
+total_spend=1111111
 #############################
-balance = [999999,0,False]
+balance = [999999,0,100000]
 #############################
-all_expenses = {}
+all_expenses = {"111111":["Amount","Description","Date","Category"]}
 needs_expenses = {}
 wants_expenses = {}
 investing_expenses = {}
@@ -22,12 +23,25 @@ saving_path.parent.mkdir(parents=True, exist_ok=True)
 header = ["ID","Amount","Description","Date","Category"]
 #############################
 
+
 def budget (func:function):
 
     @wraps(func)
-    def wrapper(id:str,*values):
-        pass
-        return func(values)
+    def wrapper(*values):
+        if values[-1]+total_spend <= balance[2]:
+            return [func(*values[:-1])]
+        return 201
+    return wrapper
+
+
+def ex_id_check (func:function):
+
+    @wraps(func)
+    def wrapper(*values):
+        ID=values[0].lower().strip().strip("#")
+        if ID in all_expenses.keys():
+            return func(*values[1:])
+        return 104
     return wrapper
 
 def csv_load ():
@@ -61,13 +75,15 @@ def csv_save (crdt:int,*ddata:list):
 def ex_add ():
     pass
 
-@budget
+@ex_id_check
 def ex_del ():
     pass
 
+@ex_id_check
 def ex_upd ():
     pass
 
+@ex_id_check
 def ex_get ():
     pass
 
@@ -85,13 +101,13 @@ def export ():
 def ex_all ():
     pass
 
-def ex_id_check ():
-    pass 
+ 
 
 def ider():
+    i=random.randint(2,8)
     ID= random.choice("krhituynodsblmvqcwajxgefpz")
     ID+= random.choice("krhituynodsblmvqcwajxgefpz")
     ID+= datetime.datetime.strftime(datetime.datetime.now(),format="%S")
     ID+= random.choice("krhituynodsblmvqcwajxgefpz")
-    ID=ID[:random.randint(2,8)]+datetime.date.strftime(datetime.date.today(),"%d%m")+ID[random.randint(2,8):]
+    ID=ID[:i]+datetime.date.strftime(datetime.date.today(),"%d%m")+ID[i:]
     return ID

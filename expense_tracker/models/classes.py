@@ -12,7 +12,7 @@ class expense :
         self.__date = dt
         self.__category = div
 
-    def __iter__(self):
+    def __str__(self):
         return f"you spent {self.__amount} for {self.__description} at {self.__date} considered as {self.__category}"
     
     def __add__(self, other):
@@ -26,7 +26,7 @@ class expense :
         return [self.__description,self.__amount,self.__category,self.__date]
 
     @budget
-    def update(self ,dsc:str ,num:int ,div:str):
+    def update(self ,dsc:str ,div:str ,num:int):
         if dsc:
             self.__description=dsc
         if num:
