@@ -1,37 +1,35 @@
 from datetime import date
-from services.tools import budget
+
 
 
 
 class expense :
 
-    def __init__(self ,di:str ,dsc:str ,num:int = 0 ,dt:date = date.today() ,div:str = "wants"):
-        self.__exid = di 
-        self.__amount = num
-        self.__description = dsc
-        self.__date = dt
-        self.__category = div
+    categories=["wants","needs","investements","income"]
+
+    def __init__(self, ID: str, dsc: str, dt: date = None, div: str = "wants", num: int = 0):
+        self._expense_id = ID
+        self._description = dsc
+        self._date = dt if dt else date.today()
+        self._category = div
+        self._amount = num
 
     def __str__(self):
-        return f"you spent {self.__amount} for {self.__description} at {self.__date} considered as {self.__category}"
+        return f"you spent {self._amount} for {self._description} at {self._date} considered as {self._category}"
     
-    def __add__(self, other):
-        if not isinstance(other,self.__class__):
-            raise TypeError (f"you cannot add an expense to {other.__class__}" )
-        self.__class__("0000","sum",self.__amount+other.__amount)
+    def __int__(self):
+        return self._amount
 
-    #--> remember to to come back here for fixing the id len 
 
-    def listing (self):
-        return [self.__description,self.__amount,self.__category,self.__date]
+    def __iter__(self):
+        yield from (self._expense_id, self._description, self._date, self._category, self._amount)
 
-    @budget
-    def update(self ,dsc:str ,div:str ,num:int):
+    def update(self ,dsc:str=None ,div:str=None ,num:int=None):
         if dsc:
-            self.__description=dsc
+            self._description=dsc
         if num:
-            self.__amount=num
+            self._amount=num
         if div:
-            self.__category=div
+            self._category=div
         
 
