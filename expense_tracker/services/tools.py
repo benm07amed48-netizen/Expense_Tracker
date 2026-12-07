@@ -24,15 +24,27 @@ class AppError(Exception):
 
 #############################
 warning=[]
-def warnings():
+def warnings(value) -> str :
+
+    """
+    Print all queued warning or status messages based on CODES and clear the warning queue.
+    """
+
     CODES = {
-    0:"Operation succeded",
-    201:"Spend limit exceeded",
-    202: "Warning: Budget limit exceeded and available balance is negative.",
+    0:"Operation succeeded.",
+    201:"Spend limit exceeded.",
+    202: "Budget limit exceeded and available balance is negative.",
+    300:"Unrecognized extra arguments ignored:"
+
     }
-    for problem in warning:
-        print(CODES[problem])
-    if not warning:print("Operation succeded .")
+    if not warning:
+        print("Operation succeeded .")
+    else:
+        print("Warnings: ")
+        for problem in warning:
+            if problem == 300:
+                print(CODES[problem],f"{value}")
+            print(CODES[problem])
     warning.clear()
 
 
@@ -54,7 +66,7 @@ saving_path = local_base / "expense_tracker" / "expenses.csv"
 
 #############################
 
-def new_user(*user_balance):
+def new_user(*user_balance) -> list:
 
     """
     Initializes a new user profile and creates the initial storage file.
@@ -75,7 +87,7 @@ def new_user(*user_balance):
 
     global balance
     saving_path.parent.mkdir(parents=True, exist_ok=True)
-    balance=list(user_balance)
+    balance=[*user_balance,datetime.date.today()]
 
 def budget (func):
     @wraps(func)
@@ -101,7 +113,7 @@ def ex_id_check (func):
     return wrapper
 
 
-def csv_load ():
+def csv_load () -> dict :
 
     """
     Loads expense data from the CSV file into the global dictionary.
@@ -120,7 +132,7 @@ def csv_load ():
         balance[3]=datetime.datetime.strptime(balance[3],"%Y-%m").date()
         for i in l:
             i[-1]=int(i[-1])
-            i[2]=datetime.datetime.strptime(i[2],"%Y-%m-%d").date()
+            i[2]=datetime.datetime.strptime(i[2],"%Y-%m").date()
             all_expenses[i[0]]=expense(*i)
     if (balance[3].month,balance[3].year)!=(datetime.datetime.now().month,datetime.datetime.now().year):
         balance[1]=0
@@ -128,7 +140,7 @@ def csv_load ():
 
 
 
-def csv_save ():
+def csv_save () -> int :
 
     """
     Persists the current balance state and expense records to a CSV file.
@@ -156,7 +168,7 @@ def csv_save ():
 
 
 @budget
-def ex_add (description:str, category:str, amount:int):
+def ex_add (description:str, category:str, amount:int) -> expense:
 
     """
     Creates a new expense or income record, stores it in `all_expenses`, and updates the global `balance`.
@@ -185,7 +197,18 @@ def ex_add (description:str, category:str, amount:int):
     
 
 @ex_id_check
-def ex_del (ID:str): 
+def ex_del (ID:str) -> int : 
+    
+    """
+    Delete an existing expense by ID and restore its amount to the current balance.
+
+    Args:
+        ID (str): Unique identifier of the expense to remove.
+
+    Returns:
+        int: Status code 0 upon completion.
+    """
+    
     num = int(all_expenses[ID])
     balance[0] += num
     if num > 0:
@@ -194,26 +217,42 @@ def ex_del (ID:str):
     return 0
 
 @budget
-def _core(ID_,value_):
-    all_expenses[ID_].update(num=value_)
+def _core(ID_,description_,division_,value_) -> int :
+    
+    """
+    Internal helper to update an expense amount, recalculate balances, and trigger budget checks.
+    """
+    
+    all_expenses[ID_].update(num=value_,div=division_,dsc=description_)
     balance[0]-=value_
     if value_>0: balance[1]+=value_
     
 @ex_id_check
-def ex_upd (ID,property,value):
-    num=int(all_expenses[ID])
-    if property == "div":
-        all_expenses[ID].update(div=value)
-    elif property == "dsc":
-        all_expenses[ID].update(dsc=value)
-    elif property == "num":
+def ex_upd (ID,de,di,n) -> int :
+
+    """
+    Update one or more fields (description, division, or amount) of an existing expense.
+
+    Args:
+        ID (str): Unique identifier of the target expense.
+        de (str | None): New description, or None to keep current.
+        di (str | None): New division/category, or None to keep current.
+        n (int | float | None): New amount; triggers balance recalculation and budget check if provided.
+
+    Returns:
+        int: Status code 0 upon completion.
+    """
+    
+    if n is not None:
+        num=int(all_expenses[ID])
         balance[0]+=num
         if num>0: balance[1]-=num
-        _core(ID,value)
-       
+        _core(ID,de,di,n)
+    else:
+        all_expenses[ID].update(dsc=de,div=di)
     return 0
 
-def per_ex (period:datetime.timedelta):
+def per_ex (period:datetime.timedelta) -> dict :
 
     """
     Filters expense records from `all_expenses` that fall within a specified lookback duration from today's date.
@@ -239,7 +278,7 @@ def per_ex (period:datetime.timedelta):
 
 
 @budget    
-def summary(expenses:dict=all_expenses,checks:int=0):
+def summary(expenses:dict=all_expenses,checks:int=0) -> list : 
     
     """
     Aggregates financial metrics, category breakdowns, and budget status for a given collection of expense records.
@@ -388,3 +427,55 @@ def ider() -> str:
         random_suffix = "".join(random.choices("abcdefghijklmnopqrstuvwxyz0123456789", k=4))
         expense_id = f"{date_prefix}{random_suffix}"
         if expense_id not in all_expenses: return expense_id
+
+
+def clear():
+    
+    """
+    Clear all expense records, reset current spending to zero, and update the reset date.
+    """
+
+    all_expenses.clear()
+    global balance
+    balance[1]=0
+    balance[-1]=datetime.date.today()
+    
+
+def budget_l(limit:int=None):
+
+    """
+    Retrieve a snapshot of the current budget status and optionally update the spend limit.
+
+    Args:
+        limit (int | None): New monthly spend limit to apply, or None to only view status.
+
+    Returns:
+        list: Pre-update budget summary containing [current_spent, spend_limit, remaining_balance].
+    """
+
+    report = []
+    report.append(balance[1])
+    report.append(balance[2])
+    report.append(balance[2]-balance[1])
+    if limit:
+        balance[2]= limit
+        if balance[1]>= limit :
+            warning.append(201)
+    return report
+
+
+def ex_list(div=None, sort=None, order=False) -> dict :
+    
+    """
+    Filter and sort expense records without modifying the original storage.
+    """
+    
+    records = list(all_expenses.items())
+    if div is not None:
+        records = [item for item in records if item[1].category == div]
+    if sort == "num":
+        records = sorted(records, key=lambda item: int(item[1]), reverse=order)
+    elif sort == "date":
+        records = sorted(records, key=lambda item: item[1]._date, reverse=order)
+        
+    return dict(records)
