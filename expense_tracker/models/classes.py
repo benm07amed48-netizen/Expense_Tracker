@@ -5,7 +5,7 @@ from datetime import date
 
 class expense :
 
-    categories=["wants","needs","investements","income"]
+    categories=["wants","needs","investments","income"]
 
     def __init__(self, ID: str, dsc: str, dt: date = None, div: str = "wants", num: int = 0):
         self._expense_id = ID

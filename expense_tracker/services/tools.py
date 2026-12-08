@@ -276,7 +276,7 @@ def per_ex (period:datetime.timedelta) -> dict :
     return records
 
 
-
+#####################################################################################THERE will be an error here because i will forgot to put the zero verification number for the budget decorator 
 @budget    
 def summary(expenses:dict=all_expenses,checks:int=0) -> list : 
     
@@ -299,7 +299,7 @@ def summary(expenses:dict=all_expenses,checks:int=0) -> list :
         [7]  income (list): `[count, total_amount]` for records with negative amounts.
         [8]  wants (list): `[count, total_amount, percentage_of_total]` for the "wants" category.
         [9]  needs (list): `[count, total_amount, percentage_of_total]` for the "needs" category.
-        [10] investements (list): `[count, total_amount, percentage_of_total]` for the "investement" category.
+        [10] investments (list): `[count, total_amount, percentage_of_total]` for the "investement" category.
         [11] biggest (expense): The `expense` instance with the highest positive amount (or a default zero-value instance if none exist).
         [12] average (float | int): Mean value of positive expenses in `expenses` (0 when no positive expenses exist).
 
@@ -315,7 +315,7 @@ def summary(expenses:dict=all_expenses,checks:int=0) -> list :
     report=[0]
     wants=[0,0,0]
     needs=[0,0,0]
-    investements=[0,0,0]
+    investments=[0,0,0]
     income=[0,0]
     biggest=expense("00000000","Default value")
     average=0
@@ -335,15 +335,15 @@ def summary(expenses:dict=all_expenses,checks:int=0) -> list :
                     needs[0]+=1
                     needs[1]+=int(expenses[ID])
                 elif expenses[ID]._category=="investement":
-                    investements[0]+=1
-                    investements[1]+=int(expenses[ID])
+                    investments[0]+=1
+                    investments[1]+=int(expenses[ID])
     if report[0]!=0:
-            average=report[0]/(wants[0]+needs[0]+investements[0])
+            average=report[0]/(wants[0]+needs[0]+investments[0])
             needs[2]=(needs[1]/report[0])*100
             wants[2]=(wants[1]/report[0])*100
-            investements[2]=(investements[1]/report[0])*100
+            investments[2]=(investments[1]/report[0])*100
     #total spent in giving list ,balance ,spent percentage ,free to spend ,each div num&spending&percentage from total ,biggest spent ,average
-    report.extend([*balance[:3],balance[3].strftime("%b,%Y"),spent_percentage,free_spending,income,wants,needs,investements,biggest,average])
+    report.extend([*balance[:3],balance[3].strftime("%b,%Y"),spent_percentage,free_spending,income,wants,needs,investments,biggest,average])
     return report
 
 def export(path: str, expenses: dict = all_expenses) -> str:
@@ -473,7 +473,7 @@ def ex_list(div=None, sort=None, order=False) -> dict :
     records = list(all_expenses.items())
     if div is not None:
         records = [item for item in records if item[1].category == div]
-    if sort == "num":
+    if sort == "amount":
         records = sorted(records, key=lambda item: int(item[1]), reverse=order)
     elif sort == "date":
         records = sorted(records, key=lambda item: item[1]._date, reverse=order)

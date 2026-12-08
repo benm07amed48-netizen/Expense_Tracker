@@ -1,12 +1,81 @@
 """CLI entrypoint for the Expense Tracker app."""
 
-import argparse
-import pyfiglet
+import argparse ,pyfiglet ,datetime
 from  services import tools
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        usage=pyfiglet.figlet_format("\nExpenses tracker"),
-        description="Control your expenses the best way ppossible ")
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description=f"\n{pyfiglet.figlet_format("Expenses tracker")}\nControl your expenses the best way possible ")
+    
+    
+    sub=parser.add_subparsers(
+        dest="command",
+        required=True,
+        title="Command list : "
+    )
+
+    
+    aadd=sub.add_parser(
+        "add",aliases="a",)
+    aadd.add_argument("--amount","-n",type=int,required=True)
+    aadd.add_argument("--category",choices=["wants","needs","investments","income"],required=True)
+    aadd.add_argument("--description",nargs="+",required=True)
+    aadd.add_argument("--income","-i",action="store_true")
+
+    
+    uupdate=sub.add_parser(
+        "update",aliases="u",)
+    uupdate.add_argument("--id",required=True)
+    uupdate.add_argument("--amount","-n",type=int)
+    uupdate.add_argument("--category",choices=["wants","needs","investments","income"])
+    uupdate.add_argument("--description",nargs="+")
+    uupdate.add_argument("--income","-i",action="store_true")
+
+    
+    ddelete=sub.add_parser(
+        "delete",aliases="d",)
+    ddelete.add_argument("--id",required=True,nargs="+")
+    
+    
+    llist=sub.add_parser(
+        "list",aliases="l",)
+    timing=llist.add_mutually_exclusive_group()
+    timing.add_argument("--period",choices=["week","month","year"])
+    timing.add_argument("--date",type=datetime.date.fromisoformat)
+    llist.add_argument("--sort",choices=["amount","date"],default="date")
+    llist.add_argument("--reverse","-r",dest="order",action="store_true")
+    llist.add_argument("--category",choices=["wants","needs","investments","income"])
+
+
+    cclear=sub.add_parser(
+        "clear",aliases="c",)
+    cclear.add_argument("--force","-f",action="store_false")
+
+
+    bbudget=sub.add_parser(
+        "budget",aliases="b",)
+    bbudget.add_argument("--limit",type=int)
+
+
+    eexport=sub.add_parser(
+        "export",aliases="e",)
+    eexport.add_argument("--dir","-d",required=True,nargs="*")
+    timing=eexport.add_mutually_exclusive_group()
+    timing.add_argument("--period",choices=["week","month","year"])
+    timing.add_argument("--date",type=datetime.date.fromisoformat)
+    eexport.add_argument("--sort",choices=["amount","date"],default="date")
+    eexport.add_argument("--reverse","-r",dest="order",action="store_true")
+    eexport.add_argument("--category",choices=["wants","needs","investments","income"])
+
+    ssummary=sub.add_parser(
+        "summary",aliases="s",)
+    timing=ssummary.add_mutually_exclusive_group()
+    timing.add_argument("--period",choices=["week","month","year"])
+    timing.add_argument("--date",type=datetime.date.fromisoformat)
+    ssummary.add_argument("--sort",choices=["amount","date"],default="date")
+    ssummary.add_argument("--reverse","-r",dest="order",action="store_true")
+    ssummary.add_argument("--category",choices=["wants","needs","investments","income"])
+    
     return parser
 
 
