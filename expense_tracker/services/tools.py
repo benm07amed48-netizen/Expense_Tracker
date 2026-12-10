@@ -1,8 +1,7 @@
 import os , sys , csv , random , datetime
 from pathlib import Path
 from functools import wraps
-from models.classes import expense
-
+from expense_tracker.models.classes import expense
 
 
 
@@ -10,9 +9,12 @@ from models.classes import expense
 class AppError(Exception):
     CODES = {
     104:"Expense ID not found",
+    122:"No expenses found to export",
     401:"Export path cannot be empty",
     404:"Target directory does not exist:",
-    
+    300:"Unrecognized extra arguments ignored:",
+    301:"Nothing to update, provide at least one field to modify",
+
     }
 
 
@@ -24,28 +26,24 @@ class AppError(Exception):
 
 #############################
 warning=[]
-def warnings(value) -> str :
+def warnings() -> str:
 
     """
-    Print all queued warning or status messages based on CODES and clear the warning queue.
+    return all queued warning or status messages based on CODES .
     """
 
     CODES = {
-    0:"Operation succeeded.",
     201:"Spend limit exceeded.",
-    202: "Budget limit exceeded and available balance is negative.",
-    300:"Unrecognized extra arguments ignored:"
-
+    202:"Budget limit exceeded and available balance is negative.",
+    114:"No expenses found within the specified timeframe.",
+    124:"No expenses found in the specified category."
+    
     }
     if not warning:
-        print("Operation succeeded .")
+        return "Operation succeeded ."
     else:
-        print("Warnings: ")
-        for problem in warning:
-            if problem == 300:
-                print(CODES[problem],f"{value}")
-            print(CODES[problem])
-    warning.clear()
+        return "Warnings: "+"".join((f"\n{CODES[problem]}") for problem in warning) 
+        
 
 
 #############################
@@ -175,7 +173,7 @@ def ex_add (description:str, category:str, amount:int) -> expense:
 
     Inputs:
         - description (str): Short description of the transaction.
-        - category (str): Classification label matching one of the allowed categories (e.g., "wants", "needs", "investement").
+        - category (str): Classification label matching one of the allowed categories (e.g., "wants", "needs", "investments").
         - amount (int): Transaction value (positive for expenses, negative for income).
 
     Outputs:
@@ -213,8 +211,7 @@ def ex_del (ID:str) -> int :
     balance[0] += num
     if num > 0:
         balance[1] -= num
-    all_expenses.pop(ID)
-    return 0
+    return all_expenses.pop(ID)
 
 @budget
 def _core(ID_,description_,division_,value_) -> int :
@@ -250,7 +247,7 @@ def ex_upd (ID,de,di,n) -> int :
         _core(ID,de,di,n)
     else:
         all_expenses[ID].update(dsc=de,div=di)
-    return 0
+    return all_expenses[ID]
 
 def per_ex (period:datetime.timedelta) -> dict :
 
@@ -273,13 +270,13 @@ def per_ex (period:datetime.timedelta) -> dict :
     for ex in all_expenses.items():
         if ex[1]._date >= reference:
             records[ex[0]]=ex[1]
+    if len(records)==0:warning.append(114)
     return records
 
 
 #####################################################################################THERE will be an error here because i will forgot to put the zero verification number for the budget decorator 
 @budget    
-def summary(expenses:dict=all_expenses,checks:int=0) -> list : 
-    
+def summary(expenses:dict,checks:int=0) -> list : 
     """
     Aggregates financial metrics, category breakdowns, and budget status for a given collection of expense records.
 
@@ -299,7 +296,7 @@ def summary(expenses:dict=all_expenses,checks:int=0) -> list :
         [7]  income (list): `[count, total_amount]` for records with negative amounts.
         [8]  wants (list): `[count, total_amount, percentage_of_total]` for the "wants" category.
         [9]  needs (list): `[count, total_amount, percentage_of_total]` for the "needs" category.
-        [10] investments (list): `[count, total_amount, percentage_of_total]` for the "investement" category.
+        [10] investments (list): `[count, total_amount, percentage_of_total]` for the "investments" category.
         [11] biggest (expense): The `expense` instance with the highest positive amount (or a default zero-value instance if none exist).
         [12] average (float | int): Mean value of positive expenses in `expenses` (0 when no positive expenses exist).
 
@@ -319,6 +316,7 @@ def summary(expenses:dict=all_expenses,checks:int=0) -> list :
     income=[0,0]
     biggest=expense("00000000","Default value")
     average=0
+    expenses=all_expenses if expenses is None else expenses
 
     for ID in expenses.keys():
             if int(expenses[ID])<0:
@@ -334,7 +332,7 @@ def summary(expenses:dict=all_expenses,checks:int=0) -> list :
                 elif expenses[ID]._category=="needs":
                     needs[0]+=1
                     needs[1]+=int(expenses[ID])
-                elif expenses[ID]._category=="investement":
+                elif expenses[ID]._category=="investments":
                     investments[0]+=1
                     investments[1]+=int(expenses[ID])
     if report[0]!=0:
@@ -346,7 +344,7 @@ def summary(expenses:dict=all_expenses,checks:int=0) -> list :
     report.extend([*balance[:3],balance[3].strftime("%b,%Y"),spent_percentage,free_spending,income,wants,needs,investments,biggest,average])
     return report
 
-def export(path: str, expenses: dict = all_expenses) -> str:
+def export(path: str, expenses: dict) -> str:
 
     """
     Creates a new CSV report file containing a structured budget summary at the top followed by itemized expense records.
@@ -377,7 +375,10 @@ def export(path: str, expenses: dict = all_expenses) -> str:
     if not os.path.isdir(parent_dir):
         raise AppError(404,path)
 
-
+    if expenses is None :
+        expenses=all_expenses
+    if not expenses:
+        raise AppError(122)
     report = summary(expenses)
 
     with open(path, mode="w", newline="", encoding="utf-8") as file:
@@ -399,7 +400,7 @@ def export(path: str, expenses: dict = all_expenses) -> str:
         writer.writerow(["Category", "Count", "Total Spent", "Share (%)"])
         writer.writerow(["Wants", report[8][0], report[8][1], f"{report[8][2]:.2f}%"])
         writer.writerow(["Needs", report[9][0], report[9][1], f"{report[9][2]:.2f}%"])
-        writer.writerow(["Investment", report[10][0], report[10][1], f"{report[10][2]:.2f}%"])
+        writer.writerow(["investments", report[10][0], report[10][1], f"{report[10][2]:.2f}%"])
 
         # Two blank rows to visually separate summary from records
         writer.writerow([])
@@ -463,16 +464,26 @@ def budget_l(limit:int=None):
             warning.append(201)
     return report
 
+@ex_id_check
+def call(ID:str):
+    return all_expenses[ID]
 
-def ex_list(div=None, sort=None, order=False) -> dict :
-    
+def ex_list(exes:dict,div=None, sort=None, order=False) -> dict :
+    records=[]
+    if exes is None:
+        exes = all_expenses
+    if not exes : 
+        return dict(records)
+
     """
     Filter and sort expense records without modifying the original storage.
     """
     
-    records = list(all_expenses.items())
+    records = list(exes.items())
     if div is not None:
-        records = [item for item in records if item[1].category == div]
+        records = [item for item in records if item[1]._category == div]
+        if len(records)==0:
+            warning.append(124)
     if sort == "amount":
         records = sorted(records, key=lambda item: int(item[1]), reverse=order)
     elif sort == "date":
