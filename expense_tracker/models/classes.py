@@ -15,7 +15,7 @@ class expense :
         self._amount = num
 
     def __str__(self):
-        return f"you spent {self._amount} for {self._description} at {self._date} considered as {self._category}"
+        return f"you spent '{self._amount}' for {self._description} at {self._date} considered as {self._category}"
     
     def __int__(self):
         return self._amount

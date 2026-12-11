@@ -62,11 +62,10 @@ def display(details:int,style:str,boxes) -> None :
             print(f"  ├── Category : {box._category}")
             print(f"  └── Date     : {box._date}")
 
-###########################################################################################################""# Remove the zero expense acceptence 
 def display_summary(report: list) -> None:
   width = 48
   biggest_str = (
-      f"{report[11]} ({int(report[11])})" if int(report[11]) > 0 else "None"
+      f"{report[11]}" if int(report[11]) > 0 else "N/A"
   )
 
   print("=" * width)
@@ -97,7 +96,6 @@ def display_summary(report: list) -> None:
   for name, data in categories:
     print(f"{name:<15} | {data[0]:^7} | {data[1]:>10} | {data[2]:>6.1f}%")
   print("=" * width)
-###########################################################################################################""# Remove the zero expense acceptence 
 def _add_(arg:argparse.Namespace) -> None :
     d=arg.description
     d=" ".join(d) if d else None
@@ -124,15 +122,17 @@ def _update_(arg:argparse.Namespace) -> None :
     b= (c=="income")
     if type(n)==int:
         if (n>0)==b :n=-n
-    tools.ex_upd(ID,d,c,n)
+    exp= tools.ex_upd(ID,d,c,n)
+    display(arg.details,"block",exp)
 
 def _delete_(arg:argparse.Namespace) -> None :
     IDs= set(ID.strip().strip("#").strip() for ID in arg.id)
     if len(IDs)>1:
         items = "\n".join(f"  - {tools.call(ID)._description}" for ID in IDs)
         answer = input(f"Confirm deletion of {len(IDs)} items:\n{items}\n[y/N]: ")
-        if not answer :return
+        if not answer : tools.warning.append(1);return
         if answer[0].strip().lower()!="y": return 
+    print(f"\n{"DELETED RECORDS":^48}\n{'━' * len("DELETED RECORDS"):^48}")
     for ID in IDs:
         display(arg.details,"tree",tools.ex_del(ID))     
 
@@ -151,14 +151,14 @@ def _list_(arg:argparse.Namespace) -> None :
             t=datetime.date.today()-arg.date
         result = tools.per_ex(t)
     result=tools.ex_list(result,arg.category,arg.sort,arg.order)
-    print(f"\n{'MATCHING RECORDS':^48}")
+    print(f"\n{'[ MATCHING RECORDS ]':~^48}")
     display(arg.details,"table",result.values())
 
 def _clear_(arg:argparse.Namespace) -> None :
     if arg.force:
         count = len (tools.all_expenses)
         answer = input(f"WARNING: This will permanently erase all {count} records and reset your balance.\n"+"Type 'CLEAR' to confirm: ")
-        if answer != "CLEAR":return
+        if answer != "CLEAR":tools.warning.append(1);return
     tools.clear()
 
 def _budget_(arg:argparse.Namespace) -> None :
@@ -215,7 +215,7 @@ def _summary_(arg:argparse.Namespace) -> None :
     result=tools.ex_list(result,arg.category,arg.sort,arg.order)
     rreport=tools.summary(result,0)
     display_summary(rreport)
-    print(f"\n{'MATCHING RECORDS':^48}")
+    print(f"\n{'[ MATCHING RECORDS ]':~^48}")
     display(arg.details,"table",result.values())
 
 
@@ -535,7 +535,6 @@ def main() -> int:
                 print("Invalid input. Please enter numeric values only.")
         tools.new_user(current_balance, 0, budget_limit)
         tools.csv_save()
-    ###Don't forget to raise the unknown argument eror before runing your function  
     try:
         if unknown : raise tools.AppError(300,unknown)
         args.func(args)

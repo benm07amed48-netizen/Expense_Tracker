@@ -8,19 +8,19 @@ from expense_tracker.models.classes import expense
 #############################
 class AppError(Exception):
     CODES = {
-    104:"Expense ID not found",
-    122:"No expenses found to export",
-    401:"Export path cannot be empty",
-    404:"Target directory does not exist:",
-    300:"Unrecognized extra arguments ignored:",
-    301:"Nothing to update, provide at least one field to modify",
+    104:"ERROR : Expense ID not found",
+    122:"ERROR : No expenses found to export",
+    401:"ERROR : Export path cannot be empty",
+    404:"ERROR : Target directory does not exist:",
+    300:"ERROR : Unrecognized extra arguments ignored:",
+    301:"ERROR : Nothing to update, provide at least one field to modify",
 
     }
 
 
     def __init__(self ,code: int, data=None):
         self.code = code
-        message = self.CODES.get(code, f"not identified error code ({code})")+f" {data if data else ""} ."
+        message = self.CODES.get(code, f"not identified error code ({code})")+f"{data if data else ""} ."
         super().__init__(message)
 
 
@@ -33,6 +33,7 @@ def warnings() -> str:
     """
 
     CODES = {
+    1:"Operation Cancelled.",
     201:"Spend limit exceeded.",
     202:"Budget limit exceeded and available balance is negative.",
     114:"No expenses found within the specified timeframe.",
@@ -40,9 +41,9 @@ def warnings() -> str:
     
     }
     if not warning:
-        return "Operation succeeded ."
+        return "\nOperation succeeded ."
     else:
-        return "Warnings: "+"".join((f"\n{CODES[problem]}") for problem in warning) 
+        return "\nWarnings: "+"".join((f"\n{CODES[problem]}") for problem in warning) 
         
 
 
@@ -104,9 +105,9 @@ def ex_id_check (func):
 
     @wraps(func)
     def wrapper(*values):
-        ID=values[0].lower().strip().strip("#")
+        ID=values[0].lower().strip().strip("#").strip()
         if ID in all_expenses.keys():
-            return func(*values)
+            return func(ID,*values[1:])
         raise AppError(104)
     return wrapper
 
@@ -122,15 +123,15 @@ def csv_load () -> dict :
     """
 
     global all_expenses,balance
-    with open(saving_path,"r",encoding="utf-8") as l:
-        l = csv.reader(l)
+    with open(saving_path,"r",encoding="utf-8") as f:
+        l = csv.reader(f)
         balance =next(l)
         for j in range(3) :
             balance[j]=int(balance[j])
         balance[3]=datetime.datetime.strptime(balance[3],"%Y-%m").date()
         for i in l:
             i[-1]=int(i[-1])
-            i[2]=datetime.datetime.strptime(i[2],"%Y-%m").date()
+            i[2]=datetime.datetime.strptime(i[2],"%Y-%m-%d").date()
             all_expenses[i[0]]=expense(*i)
     if (balance[3].month,balance[3].year)!=(datetime.datetime.now().month,datetime.datetime.now().year):
         balance[1]=0
@@ -157,8 +158,8 @@ def csv_save () -> int :
         - Iterates over each unpacked object to serialize it as a CSV row.
     """
 
-    with open(saving_path,"w",newline="",encoding="utf-8") as l :
-        l=csv.writer(l)
+    with open(saving_path,"w",newline="",encoding="utf-8") as f :
+        l=csv.writer(f)
         record=[*balance[:-1],balance[3].strftime("%Y-%m")]
         l.writerow (record)
         l.writerows(all_expenses.values())
@@ -369,8 +370,7 @@ def export(path: str, expenses: dict) -> str:
 
     if not path or not isinstance(path, str) or not path.strip():
         raise AppError(401)
-    path=os.path.join(path,path / f"Expense_report_{datetime.date.today()}.csv")
-
+    path = os.path.join(path, f"Expense_report_{datetime.date.today()}.csv")
     parent_dir = os.path.dirname(os.path.abspath(path))
     if not os.path.isdir(parent_dir):
         raise AppError(404,path)
@@ -379,7 +379,7 @@ def export(path: str, expenses: dict) -> str:
         expenses=all_expenses
     if not expenses:
         raise AppError(122)
-    report = summary(expenses)
+    report = summary(expenses,0)
 
     with open(path, mode="w", newline="", encoding="utf-8") as file:
         writer = csv.writer(file)
