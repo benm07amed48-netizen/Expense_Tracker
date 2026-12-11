@@ -1,5 +1,5 @@
 /__pycache__
 *.pyc
 testing.py
-pyproject.toml
+.vscode
 expense_tracker.egg-info
